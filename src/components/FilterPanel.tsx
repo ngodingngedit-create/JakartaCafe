@@ -34,7 +34,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
     const newValues = current.includes(value)
       ? current.filter(v => v !== value)
       : [...current, value];
-    
+
     onFilterChange({
       ...filters,
       [key]: newValues
@@ -42,10 +42,9 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-6 h-full overflow-y-auto">
-      <div className="flex items-center mb-8">
-        <Filter className="mr-3 text-blue-600" size={24} />
-        <h2 className="text-xl font-bold text-gray-800">Filter Kafe</h2>
+    <div className="bg-white p-4 pb-20">
+      <div className="flex items-center mb-6">
+        <h2 className="text-gray-500 uppercase tracking-wider text-xs font-semibold">Kategori & Fasilitas</h2>
       </div>
 
       {/* Fasilitas */}
@@ -66,11 +65,10 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
                 onChange={() => handleToggle(item.key as keyof FilterOptions)}
                 className="hidden"
               />
-              <div className={`w-6 h-6 border-2 rounded mr-3 flex items-center justify-center transition-colors ${
-                filters[item.key as keyof FilterOptions] 
-                  ? 'bg-blue-600 border-blue-600' 
+              <div className={`w-6 h-6 border-2 rounded mr-3 flex items-center justify-center transition-colors ${filters[item.key as keyof FilterOptions]
+                  ? 'bg-blue-600 border-blue-600'
                   : 'border-gray-300'
-              }`}>
+                }`}>
                 {filters[item.key as keyof FilterOptions] && (
                   <span className="text-white text-sm">✓</span>
                 )}
@@ -94,11 +92,10 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
             <button
               key={item.value}
               onClick={() => handleMultiSelect('suitableFor', item.value)}
-              className={`flex items-center w-full px-4 py-3 rounded-xl transition-all ${
-                filters.suitableFor.includes(item.value)
+              className={`flex items-center w-full px-4 py-3 rounded-xl transition-all ${filters.suitableFor.includes(item.value)
                   ? 'bg-blue-100 text-blue-700 border-2 border-blue-300'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-2 border-transparent'
-              }`}
+                }`}
             >
               <item.icon className="mr-3" size={20} />
               <span className="flex-1 text-left">{item.label}</span>
@@ -121,11 +118,10 @@ const FilterPanel: React.FC<FilterPanelProps> = ({ filters, onFilterChange }) =>
             <button
               key={item.value}
               onClick={() => handleMultiSelect('vehicleAccess', item.value)}
-              className={`flex items-center w-full px-4 py-3 rounded-xl transition-all ${
-                filters.vehicleAccess.includes(item.value)
+              className={`flex items-center w-full px-4 py-3 rounded-xl transition-all ${filters.vehicleAccess.includes(item.value)
                   ? 'bg-green-100 text-green-700 border-2 border-green-300'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-2 border-transparent'
-              }`}
+                }`}
             >
               <Car className="mr-3" size={20} />
               <span className="flex-1 text-left">{item.label}</span>

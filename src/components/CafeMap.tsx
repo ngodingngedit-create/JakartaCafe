@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import { Icon } from 'leaflet';
 import { Cafe } from '../types';
-import { Coffee, Wifi, Sun, Clock, Music, Car, MapPin } from 'lucide-react';
+import { Coffee, Wifi, Sun, Clock, Music, Car, MapPin, Navigation, Crosshair } from 'lucide-react';
 import { cafeApi } from '../services/api';
 
 // Custom cafe icon
@@ -120,6 +120,51 @@ const CafeMap: React.FC<CafeMapProps> = ({ searchQuery = '', filters }) => {
     return null;
   };
 
+  // Component to handle map resize
+  const ResizeMap = () => {
+    const map = useMapEvents({});
+    useEffect(() => {
+      const resizeObserver = new ResizeObserver(() => {
+        map.invalidateSize();
+      });
+      const container = map.getContainer();
+      resizeObserver.observe(container);
+
+      // Also force a check on mount/updates
+      setTimeout(() => map.invalidateSize(), 300);
+
+      return () => {
+        resizeObserver.disconnect();
+      };
+    }, [map]);
+    return null;
+  };
+
+  // Locate Control Component
+  const LocateControl = () => {
+    const map = useMapEvents({});
+
+    const handleLocate = () => {
+      map.locate().on("locationfound", function (e) {
+        setUserLocation([e.latlng.lat, e.latlng.lng]);
+        map.flyTo(e.latlng, map.getZoom());
+      });
+    };
+
+    return (
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          handleLocate();
+        }}
+        className="absolute bottom-20 right-4 bg-white p-3 rounded-full shadow-lg z-[1000] hover:bg-gray-50 transition-colors text-blue-600 border border-gray-100"
+        title="Lokasi Saya"
+      >
+        <Crosshair size={24} />
+      </button>
+    );
+  };
+
   const handleRefresh = () => {
     fetchCafes();
   };
@@ -138,9 +183,11 @@ const CafeMap: React.FC<CafeMapProps> = ({ searchQuery = '', filters }) => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          
+
           <MapEvents />
-          
+          <ResizeMap />
+          <LocateControl />
+
           {/* User Location Marker */}
           <Marker position={userLocation} icon={defaultIcon}>
             <Popup>
@@ -171,16 +218,16 @@ const CafeMap: React.FC<CafeMapProps> = ({ searchQuery = '', filters }) => {
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="flex items-center text-gray-600 text-sm mb-3">
                     <MapPin size={14} className="mr-1" />
                     <span>{cafe.address}</span>
                   </div>
-                  
+
                   {cafe.description && (
                     <p className="text-gray-700 text-sm mb-3">{cafe.description}</p>
                   )}
-                  
+
                   {/* Facilities */}
                   <div className="mb-3">
                     <div className="flex flex-wrap gap-2">
@@ -206,14 +253,28 @@ const CafeMap: React.FC<CafeMapProps> = ({ searchQuery = '', filters }) => {
                       )}
                     </div>
                   </div>
-                  
-                  <button
-                    onClick={() => setSelectedCafe(cafe)}
-                    className="w-full btn-primary flex items-center justify-center"
-                  >
-                    <Coffee size={16} className="mr-2" />
-                    Lihat Detail Lengkap
-                  </button>
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        // Use userLocation if available for precise directions
+                        const origin = userLocation ? `&origin=${userLocation[0]},${userLocation[1]}` : '';
+                        window.open(`https://www.google.com/maps/dir/?api=1${origin}&destination=${cafe.latitude},${cafe.longitude}`, '_blank');
+                      }}
+                      className="flex-1 bg-white border border-gray-300 text-gray-700 py-2 rounded-lg font-medium text-sm hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Navigation size={14} className="text-blue-600" />
+                      Rute
+                    </button>
+                    <button
+                      onClick={() => setSelectedCafe(cafe)}
+                      className="flex-[2] btn-primary flex items-center justify-center py-2 rounded-lg font-medium text-sm gap-2"
+                    >
+                      <Coffee size={16} />
+                      Detail
+                    </button>
+                  </div>
                 </div>
               </Popup>
             </Marker>
@@ -291,19 +352,15 @@ const CafeMap: React.FC<CafeMapProps> = ({ searchQuery = '', filters }) => {
           )}
         </div>
 
-        {/* Location Button */}
-        <button
-          onClick={() => {
-            const map = document.querySelector('.leaflet-container');
-            if (map) {
-              console.log('Recentering map...');
-            }
-          }}
-          className="absolute bottom-4 right-4 bg-white p-3 rounded-full shadow-lg z-10 hover:bg-gray-50 transition-colors"
-          title="Pusatkan peta"
-        >
-          <MapPin className="text-blue-600" size={24} />
-        </button>
+
+        {/* Locate Control inside MapContainer context via Component */}
+        {/* We can also just put it here since it uses useMapEvents internally? 
+            Wait, components using useMap must be children of MapContainer.
+            The button "Locate Me" in previous code (Line 328) was trying to access DOM manually. 
+            We will replace that placeholder with our new proper component INSIDE MapContainer
+        */}
+
+        {/* Refresh Button */}
 
         {/* Refresh Button */}
         <button
@@ -346,11 +403,10 @@ const CafeMap: React.FC<CafeMapProps> = ({ searchQuery = '', filters }) => {
                     {[...Array(5)].map((_, i) => (
                       <span
                         key={i}
-                        className={`text-xl ${
-                          i < Math.floor(selectedCafe.rating!)
-                            ? 'text-yellow-500'
-                            : 'text-gray-300'
-                        }`}
+                        className={`text-xl ${i < Math.floor(selectedCafe.rating!)
+                          ? 'text-yellow-500'
+                          : 'text-gray-300'
+                          }`}
                       >
                         ★
                       </span>
